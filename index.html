@@ -7,55 +7,47 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body { background-color: #0f172a; color: white; font-family: -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #0f172a; color: white; font-family: sans-serif; }
         .card { background: #1e293b; border-radius: 16px; padding: 16px; margin-bottom: 12px; border: 1px solid #334155; }
-        .btn { width: 100%; padding: 12px; border-radius: 12px; font-weight: 600; text-align: center; transition: 0.2s; }
+        .btn { width: 100%; padding: 12px; border-radius: 12px; font-weight: bold; text-align: center; transition: 0.2s; }
         .btn-blue { background: #3b82f6; color: white; }
-        .btn-blue:active { transform: scale(0.97); background: #2563eb; }
-        .btn-red { background: rgba(220, 38, 38, 0.2); color: #fecaca; border: 1px solid rgba(220, 38, 38, 0.5); }
-        .tab-btn { flex: 1; text-align: center; padding: 14px; color: #64748b; border-bottom: 2px solid transparent; cursor: pointer; }
-        .tab-btn.active { color: #3b82f6; border-color: #3b82f6; font-weight: bold; }
+        .btn-red { background: rgba(220,38,38,0.2); color: #fecaca; }
+        .tab-btn { flex: 1; text-align: center; padding: 15px; border-bottom: 2px solid transparent; color: #64748b; }
+        .tab-btn.active { color: #3b82f6; border-color: #3b82f6; }
         .hidden { display: none; }
     </style>
 </head>
-<body class="pb-20 select-none">
+<body class="pb-20">
 
-    <div class="flex sticky top-0 bg-[#0f172a]/95 backdrop-blur z-20 border-b border-slate-800">
+    <div class="flex sticky top-0 bg-[#0f172a] z-10">
         <div class="tab-btn active" onclick="switchTab('guards')">Админы</div>
         <div class="tab-btn" onclick="switchTab('profile')">Профиль</div>
     </div>
 
-    <!-- TAB: GUARDS -->
+    <!-- GUARDS -->
     <div id="tab-guards" class="p-4">
-        <div class="mb-4">
-            <h1 class="text-xl font-bold text-white">Телохранители</h1>
-            <p class="text-slate-400 text-xs">💡 Выбери нужного тебе телехранителя, почитав его описание.</p>
-        </div>
+        <h1 class="text-xl font-bold mb-4">Выбор телохранителя</h1>
         <div id="guards-container"></div>
-        <div id="unbind-section" class="hidden mt-6 pt-4 border-t border-slate-800">
-            <button class="btn btn-red" onclick="unbind()">Отвязаться от текущего</button>
+        <div id="unbind-section" class="hidden mt-6">
+            <button class="btn btn-red" onclick="sendAction('unbind')">Отвязаться</button>
         </div>
     </div>
 
-    <!-- TAB: PROFILE -->
+    <!-- PROFILE -->
     <div id="tab-profile" class="p-4 hidden">
-        <div class="card bg-gradient-to-br from-indigo-900 to-slate-900 border-indigo-500/30 relative">
-            <h1 class="text-2xl font-bold" id="p-name">...</h1>
-            <span class="inline-block bg-blue-500/20 text-blue-300 text-xs px-2 py-1 rounded mt-1" id="p-rank">...</span>
+        <div class="card bg-gradient-to-r from-blue-900 to-slate-900">
+            <h1 class="text-2xl font-bold" id="p-name">Loading...</h1>
+            <p class="text-blue-400" id="p-rank">...</p>
         </div>
         <div class="grid grid-cols-2 gap-3 mb-6">
-            <div class="card py-4 text-center">
-                <div class="text-[10px] text-slate-400 uppercase tracking-widest mb-1">Драги</div>
-                <div class="text-2xl font-bold text-amber-400" id="p-drags">-</div>
+            <div class="card text-center">
+                <div class="text-xs text-slate-400">ДРАГИ</div>
+                <div class="text-xl font-bold text-amber-400" id="p-drags">0</div>
             </div>
-            <div class="card py-4 text-center">
-                <div class="text-[10px] text-slate-400 uppercase tracking-widest mb-1">Сообщения</div>
-                <div class="text-2xl font-bold text-white" id="p-msgs">-</div>
+            <div class="card text-center">
+                <div class="text-xs text-slate-400">СООБЩЕНИЙ</div>
+                <div class="text-xl font-bold" id="p-msgs">0</div>
             </div>
-        </div>
-        <h3 class="font-bold text-white mb-3 text-sm uppercase tracking-wider">Ежедневные задания</h3>
-        <div class="space-y-2" id="tasks-container">
-            <!-- Tasks injected via JS -->
         </div>
     </div>
 
@@ -63,86 +55,64 @@
         const tg = window.Telegram.WebApp;
         tg.expand();
 
-        function initData() {
-            try {
-                const urlParams = new URLSearchParams(window.location.search);
-                const rawData = urlParams.get('data');
-                if (!rawData) return;
-                const data = JSON.parse(decodeURIComponent(escape(atob(rawData))));
-                renderGuards(data.guards, data.bound_id);
-                renderProfile(data.profile);
-            } catch (e) {
-                console.error(e);
-            }
+        function init() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const raw = urlParams.get('data');
+            if(!raw) return;
+            
+            const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
+            renderGuards(data.guards, data.bound_id);
+            renderProfile(data.profile);
         }
 
         function renderGuards(guards, boundId) {
-            const container = document.getElementById('guards-container');
-            container.innerHTML = '';
-            if (!guards || guards.length === 0) {
-                container.innerHTML = '<div class="text-center text-slate-500 mt-10">Список пуст</div>';
-                return;
-            }
+            const c = document.getElementById('guards-container');
+            c.innerHTML = '';
+            if(guards.length === 0) c.innerHTML = '<div class="text-center text-gray-500">Список пуст</div>';
+            
             guards.forEach(g => {
                 const isBound = (g.id === boundId);
-                const btnText = isBound ? "✅ ВЫБРАН" : "Привязать 💖";
-                const btnClass = isBound ? "btn bg-green-600/20 text-green-400 border border-green-600/50" : "btn btn-blue";
-                
-                const el = document.createElement('div');
-                el.className = `card group hover:border-blue-500/50 transition`;
-                el.innerHTML = `
-                    <div class="flex items-center gap-4 mb-3">
-                        <div class="w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center text-2xl border border-slate-700">${g.avatar}</div>
-                        <div>
-                            <div class="font-bold text-white text-lg">${g.tag} ${isBound ? '📌' : ''}</div>
-                            <div class="text-xs text-blue-400">${g.name}</div>
+                const html = `
+                    <div class="card ${isBound ? 'border-green-500' : ''}">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="text-3xl">${g.avatar}</div>
+                            <div>
+                                <div class="font-bold text-lg">${g.tag} ${isBound ? '📌' : ''}</div>
+                                <div class="text-xs text-slate-400">${g.stats}</div>
+                            </div>
                         </div>
+                        <p class="text-sm text-slate-300 italic mb-4">"${g.bio}"</p>
+                        <button class="btn ${isBound ? 'btn-red' : 'btn-blue'}" 
+                                onclick="sendAction('bind', ${g.id}, '${g.tag}')">
+                                ${isBound ? 'Выбран' : 'Привязать 💖'}
+                        </button>
                     </div>
-                    <p class="text-sm text-slate-300 mb-4 italic opacity-80">"${g.bio}"</p>
-                    <button class="${btnClass}" onclick="bind(${g.id}, '${g.tag}')">${btnText}</button>
                 `;
-                container.appendChild(el);
+                c.innerHTML += html;
             });
-            if (boundId) document.getElementById('unbind-section').classList.remove('hidden');
+            if(boundId) document.getElementById('unbind-section').classList.remove('hidden');
         }
 
         function renderProfile(p) {
             document.getElementById('p-name').innerText = p.name;
-            document.getElementById('p-rank').innerText = p.rank_name;
+            document.getElementById('p-rank').innerText = p.rank;
             document.getElementById('p-drags').innerText = p.drags;
             document.getElementById('p-msgs').innerText = p.msgs;
-
-            // Tasks Rendering
-            const t1_limit = p.rank === 'NOVICE' ? 100 : 300;
-            const t1_done = p.msgs >= t1_limit;
-            const t2_done = p.reviewed;
-
-            const html = `
-                <div class="card flex justify-between items-center py-3 px-4">
-                    <span class="text-sm text-slate-300">Написать ${t1_limit} сообщений</span>
-                    <span class="text-lg ${t1_done ? 'text-green-400' : 'text-slate-600'}">${t1_done ? '✅' : '❌'}</span>
-                </div>
-                <div class="card flex justify-between items-center py-3 px-4">
-                    <span class="text-sm text-slate-300">Оставить отзыв</span>
-                    <span class="text-lg ${t2_done ? 'text-green-400' : 'text-slate-600'}">${t2_done ? '✅' : '❌'}</span>
-                </div>
-            `;
-            document.getElementById('tasks-container').innerHTML = html;
         }
 
-        function bind(id, tag) {
-            tg.sendData(JSON.stringify({ action: "bind", id: id, tag: tag }));
+        function sendAction(action, id, tag) {
+            tg.sendData(JSON.stringify({ action, id, tag }));
+            tg.close();
         }
-        function unbind() {
-            tg.sendData(JSON.stringify({ action: "unbind" }));
-        }
+
         function switchTab(tab) {
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('[id^="tab-"]').forEach(d => d.classList.add('hidden'));
             event.target.classList.add('active');
             document.getElementById(`tab-${tab}`).classList.remove('hidden');
         }
-        initData();
+
+        init();
     </script>
 </body>
 </html>
